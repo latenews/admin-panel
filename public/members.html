@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>회원 관리</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#f5f2eb; --surface:#fff; --surface2:#f0ece3; --border:#d9d3c7;
+      --text:#1a1a1a; --text-dim:#666; --text-muted:#999;
+      --accent:#6d3b9e; --accent-light:rgba(109,59,158,0.08); --accent-border:rgba(109,59,158,0.25);
+      --red:#c0392b; --red-light:rgba(192,57,43,0.08);
+      --shadow:0 2px 12px rgba(0,0,0,0.08); --shadow-lg:0 8px 32px rgba(0,0,0,0.14);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:var(--bg); color:var(--text); font-family:'IBM Plex Sans KR',sans-serif; min-height:100vh; padding:28px 24px; }
+
+    /* 상단 네비 */
+    .nav { max-width:900px; margin:0 auto 20px; display:flex; align-items:center; gap:10px; }
+    .nav-back { padding:8px 14px; background:var(--surface); border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-dim); text-decoration:none; transition:all 0.2s; }
+    .nav-back:hover { border-color:var(--accent); color:var(--accent); }
+    .nav-title { font-family:'IBM Plex Mono',monospace; font-size:15px; font-weight:600; color:var(--accent); }
+
+    /* 탭 */
+    .tabs { max-width:900px; margin:0 auto 28px; display:flex; gap:4px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:4px; width:fit-content; }
+    .tab { padding:10px 28px; border-radius:9px; border:none; font-family:'IBM Plex Sans KR',sans-serif; font-size:14px; font-weight:500; cursor:pointer; transition:all 0.2s; color:var(--text-dim); background:none; }
+    .tab:hover { color:var(--accent); background:var(--accent-light); }
+    .tab.active { background:var(--accent); color:white; box-shadow:0 2px 8px rgba(109,59,158,0.3); }
+
+    .main { max-width:900px; margin:0 auto; }
+    .section { display:none; }
+    .section.show { display:block; }
+
+    /* 등록 폼 */
+    .form-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px; box-shadow:var(--shadow); }
+    .form-card h2 { font-family:'IBM Plex Mono',monospace; font-size:16px; font-weight:600; color:var(--accent); margin-bottom:24px; padding-bottom:14px; border-bottom:1px solid var(--border); }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .form-grid .full { grid-column:1/-1; }
+    .form-group { display:flex; flex-direction:column; gap:6px; }
+    label { font-size:11px; font-family:'IBM Plex Mono',monospace; font-weight:500; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.8px; }
+    label .req { color:var(--accent); margin-left:2px; }
+    input { background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text); font-family:'IBM Plex Sans KR',sans-serif; font-size:14px; padding:11px 14px; outline:none; transition:border-color 0.2s,box-shadow 0.2s; width:100%; }
+    input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(109,59,158,0.12); }
+    input::placeholder { color:var(--text-muted); }
+    .form-actions { display:flex; gap:10px; margin-top:24px; padding-top:20px; border-top:1px solid var(--border); justify-content:flex-end; }
+    .btn-submit { padding:11px 32px; background:var(--accent); color:white; border:none; border-radius:8px; font-family:'IBM Plex Sans KR',sans-serif; font-size:14px; font-weight:600; cursor:pointer; transition:all 0.2s; }
+    .btn-submit:hover { background:#5a2d85; transform:translateY(-1px); box-shadow:0 4px 14px rgba(109,59,158,0.3); }
+    .btn-reset { padding:11px 20px; background:var(--surface2); color:var(--text-dim); border:1px solid var(--border); border-radius:8px; font-family:'IBM Plex Sans KR',sans-serif; font-size:14px; cursor:pointer; }
+
+    /* 조회 */
+    .search-bar { display:flex; gap:10px; margin-bottom:20px; }
+    .search-input-wrap { position:relative; flex:1; }
+    .search-input-wrap::before { content:'🔍'; position:absolute; left:14px; top:50%; transform:translateY(-50%); font-size:14px; }
+    .search-input-wrap input { padding-left:42px; background:var(--surface); }
+    .btn-search { padding:11px 24px; background:var(--accent); color:white; border:none; border-radius:8px; font-family:'IBM Plex Sans KR',sans-serif; font-size:14px; font-weight:500; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
+    .btn-search:hover { background:#5a2d85; }
+
+    /* 테이블 */
+    .table-wrap { background:var(--surface); border-radius:12px; box-shadow:var(--shadow); overflow:hidden; }
+    .t-head { display:grid; grid-template-columns:60px 1fr 180px 130px 1fr 110px; padding:12px 16px; background:var(--surface2); border-bottom:1px solid var(--border); font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:500; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.8px; }
+    .t-row { display:grid; grid-template-columns:60px 1fr 180px 130px 1fr 110px; padding:14px 16px; border-bottom:1px solid var(--border); align-items:center; animation:fadeIn 0.25s ease; transition:background 0.15s; }
+    .t-row:last-child { border-bottom:none; }
+    .t-row:hover { background:var(--accent-light); }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(-3px)} to{opacity:1;transform:translateY(0)} }
+    .c-id { font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--text-muted); }
+    .c-name { font-weight:600; font-size:14px; }
+    .c-email { font-size:12px; color:var(--accent); font-family:'IBM Plex Mono',monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .c-phone { font-size:13px; color:var(--text-dim); font-family:'IBM Plex Mono',monospace; }
+    .c-addr { font-size:12px; color:var(--text-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .c-actions { display:flex; gap:6px; justify-content:flex-end; }
+    .btn-edit { padding:5px 12px; background:var(--accent-light); color:var(--accent); border:1px solid var(--accent-border); border-radius:6px; font-size:12px; font-weight:500; cursor:pointer; transition:all 0.15s; font-family:'IBM Plex Sans KR',sans-serif; }
+    .btn-edit:hover { background:var(--accent); color:white; }
+    .btn-del { padding:5px 12px; background:var(--red-light); color:var(--red); border:1px solid rgba(192,57,43,0.2); border-radius:6px; font-size:12px; font-weight:500; cursor:pointer; transition:all 0.15s; font-family:'IBM Plex Sans KR',sans-serif; }
+    .btn-del:hover { background:var(--red); color:white; }
+
+    .result-info { font-size:13px; color:var(--text-muted); margin-bottom:12px; font-family:'IBM Plex Mono',monospace; }
+    .empty-state { padding:60px 20px; text-align:center; color:var(--text-muted); }
+    .loading { padding:40px; text-align:center; color:var(--text-muted); font-size:14px; }
+
+    /* 수정 모달 */
+    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:100; align-items:center; justify-content:center; padding:24px; backdrop-filter:blur(4px); }
+    .modal-overlay.show { display:flex; }
+    .modal { background:var(--surface); border-radius:16px; padding:28px; width:100%; max-width:520px; box-shadow:var(--shadow-lg); animation:slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+    @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+    .modal-title { font-family:'IBM Plex Mono',monospace; font-size:16px; font-weight:600; color:var(--accent); margin-bottom:20px; padding-bottom:14px; border-bottom:1px solid var(--border); }
+    .modal-actions { display:flex; gap:10px; margin-top:20px; padding-top:16px; border-top:1px solid var(--border); }
+    .btn-cancel { padding:11px 20px; background:var(--surface2); color:var(--text-dim); border:1px solid var(--border); border-radius:8px; font-family:'IBM Plex Sans KR',sans-serif; font-size:14px; cursor:pointer; }
+
+    /* 삭제 확인 */
+    .confirm-modal { background:var(--surface); border-radius:16px; padding:28px; width:100%; max-width:360px; box-shadow:var(--shadow-lg); text-align:center; animation:slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+    .confirm-icon { font-size:36px; margin-bottom:12px; }
+    .confirm-title { font-size:16px; font-weight:600; margin-bottom:8px; }
+    .confirm-desc { font-size:13px; color:var(--text-dim); margin-bottom:20px; line-height:1.5; }
+    .confirm-actions { display:flex; gap:10px; }
+    .btn-confirm-del { flex:1; padding:11px; background:var(--red); color:white; border:none; border-radius:8px; font-size:14px; font-weight:500; cursor:pointer; font-family:'IBM Plex Sans KR',sans-serif; }
+
+    /* 토스트 */
+    .toast { position:fixed; top:24px; right:24px; padding:12px 20px; border-radius:8px; font-size:14px; font-weight:500; z-index:200; transform:translateX(120%); transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+    .toast.show { transform:translateX(0); }
+    .toast.success { background:var(--accent); color:white; }
+    .toast.error { background:var(--red); color:white; }
+
+    @media(max-width:700px){ .t-head,.t-row{grid-template-columns:50px 1fr 130px 100px;} .t-head>:nth-child(5),.t-row .c-addr{display:none;} }
+  </style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- 수정 모달 -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-title">✏️ 회원 정보 수정</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>이름 <span class="req">*</span></label>
+        <input type="text" id="e-name" placeholder="홍길동" />
+      </div>
+      <div class="form-group">
+        <label>이메일 <span class="req">*</span></label>
+        <input type="email" id="e-email" placeholder="example@email.com" />
+      </div>
+      <div class="form-group">
+        <label>전화번호</label>
+        <input type="text" id="e-phone" placeholder="0110000000" />
+      </div>
+      <div class="form-group">
+        <label>우편번호</label>
+        <input type="text" id="e-zip" placeholder="2000" />
+      </div>
+      <div class="form-group full">
+        <label>기본 주소</label>
+        <input type="text" id="e-addr-base" placeholder="기본 주소" />
+      </div>
+      <div class="form-group full">
+        <label>상세 주소</label>
+        <input type="text" id="e-addr-detail" placeholder="상세 주소" />
+      </div>
+      <div class="form-group">
+        <label>조직 코드</label>
+        <input type="text" id="e-org" placeholder="org_code" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('edit-modal')">취소</button>
+      <button class="btn-submit" style="flex:1" onclick="saveMember()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 삭제 확인 모달 -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="confirm-modal">
+    <div class="confirm-icon">🗑️</div>
+    <div class="confirm-title">정말 삭제할까요?</div>
+    <div class="confirm-desc" id="confirm-desc"></div>
+    <div class="confirm-actions">
+      <button class="btn-cancel" onclick="closeModal('confirm-modal')">취소</button>
+      <button class="btn-confirm-del" onclick="confirmDelete()">삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- 네비 -->
+<div class="nav">
+  <a class="nav-back" href="/admin/index.html">← 메인</a>
+  <span class="nav-title">👥 회원 관리</span>
+</div>
+
+<!-- 탭 -->
+<div class="tabs">
+  <button class="tab" id="tab-add" onclick="switchTab('add')">👤 등록</button>
+  <button class="tab" id="tab-search" onclick="switchTab('search')">🔍 조회</button>
+</div>
+
+<div class="main">
+
+  <!-- 등록 섹션 -->
+  <div class="section" id="section-add">
+    <div class="form-card">
+      <h2>새 회원 등록</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>이름 <span class="req">*</span></label>
+          <input type="text" id="r-name" placeholder="홍길동" />
+        </div>
+        <div class="form-group">
+          <label>이메일 <span class="req">*</span></label>
+          <input type="email" id="r-email" placeholder="example@email.com" />
+        </div>
+        <div class="form-group">
+          <label>비밀번호 <span class="req">*</span></label>
+          <input type="password" id="r-password" placeholder="비밀번호 입력" />
+        </div>
+        <div class="form-group">
+          <label>전화번호</label>
+          <input type="text" id="r-phone" placeholder="0110000000" />
+        </div>
+        <div class="form-group">
+          <label>우편번호</label>
+          <input type="text" id="r-zip" placeholder="2000" />
+        </div>
+        <div class="form-group">
+          <label>조직 코드</label>
+          <input type="text" id="r-org" placeholder="org_code" />
+        </div>
+        <div class="form-group full">
+          <label>기본 주소</label>
+          <input type="text" id="r-addr-base" placeholder="기본 주소" />
+        </div>
+        <div class="form-group full">
+          <label>상세 주소</label>
+          <input type="text" id="r-addr-detail" placeholder="상세 주소" />
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-reset" onclick="resetForm()">초기화</button>
+        <button class="btn-submit" onclick="registerMember()">등록하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 조회 섹션 -->
+  <div class="section" id="section-search">
+    <div class="search-bar">
+      <div class="search-input-wrap">
+        <input type="text" id="search-input" placeholder="회원 이름으로 검색..." onkeydown="if(event.key==='Enter')searchMembers()" />
+      </div>
+      <button class="btn-search" onclick="searchMembers()">검색</button>
+      <button class="btn-search" style="background:#888" onclick="loadAll()">전체 보기</button>
+    </div>
+    <div class="result-info" id="result-info"></div>
+    <div class="table-wrap">
+      <div class="t-head">
+        <div>ID</div><div>이름</div><div>이메일</div><div>전화번호</div><div>주소</div><div style="text-align:right">관리</div>
+      </div>
+      <div id="m-table"><div class="loading">검색어를 입력하거나 전체 보기를 눌러주세요</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let editId = null, deleteId = null;
+
+// URL 파라미터로 초기 탭 결정
+const params = new URLSearchParams(location.search);
+switchTab(params.get('action') === 'search' ? 'search' : 'add');
+
+function switchTab(tab) {
+  document.getElementById('section-add').classList.toggle('show', tab==='add');
+  document.getElementById('section-search').classList.toggle('show', tab==='search');
+  document.getElementById('tab-add').classList.toggle('active', tab==='add');
+  document.getElementById('tab-search').classList.toggle('active', tab==='search');
+  if (tab==='search') loadAll();
+}
+
+// 회원 등록
+async function registerMember() {
+  const user_name = document.getElementById('r-name').value.trim();
+  const email     = document.getElementById('r-email').value.trim();
+  const password  = document.getElementById('r-password').value;
+  const phone     = document.getElementById('r-phone').value.trim();
+  const zip_code  = document.getElementById('r-zip').value.trim();
+  const address_base   = document.getElementById('r-addr-base').value.trim();
+  const address_detail = document.getElementById('r-addr-detail').value.trim();
+  const org_code  = document.getElementById('r-org').value.trim();
+
+  if (!user_name) return alert('이름을 입력해주세요');
+  if (!email)     return alert('이메일을 입력해주세요');
+  if (!password)  return alert('비밀번호를 입력해주세요');
+
+  try {
+    const res = await fetch('/admin/api/members', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({user_name, email, password, phone, zip_code, address_base, address_detail, org_code}),
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+    showToast('✓ 회원 등록 완료!');
+    resetForm();
+  } catch(err) { showToast('등록 실패: '+err.message, 'error'); }
+}
+
+function resetForm() {
+  ['r-name','r-email','r-password','r-phone','r-zip','r-addr-base','r-addr-detail','r-org']
+    .forEach(id => document.getElementById(id).value='');
+}
+
+// 전체 조회
+async function loadAll() {
+  document.getElementById('search-input').value='';
+  await fetchMembers('');
+}
+
+// 이름 검색
+async function searchMembers() {
+  const q = document.getElementById('search-input').value.trim();
+  await fetchMembers(q);
+}
+
+async function fetchMembers(search) {
+  document.getElementById('m-table').innerHTML='<div class="loading">검색 중...</div>';
+  try {
+    const res = await fetch('/admin/api/members?search='+encodeURIComponent(search));
+    const data = await res.json();
+    const members = data.data || [];
+    document.getElementById('result-info').textContent =
+      search ? `"${search}" 검색 결과: ${members.length}명` : `전체 회원: ${members.length}명`;
+    renderMembers(members);
+  } catch(err) { showToast('조회 실패: '+err.message, 'error'); }
+}
+
+function renderMembers(members) {
+  const body = document.getElementById('m-table');
+  if (!members.length) {
+    body.innerHTML='<div class="empty-state"><div style="font-size:36px;margin-bottom:12px">👤</div><p>회원이 없습니다</p></div>';
+    return;
+  }
+  body.innerHTML = members.map(m=>`
+    <div class="t-row">
+      <div class="c-id">#${m.user_id}</div>
+      <div class="c-name">${m.user_name}</div>
+      <div class="c-email">${m.email}</div>
+      <div class="c-phone">${m.phone||'-'}</div>
+      <div class="c-addr">${m.address_base||'-'}</div>
+      <div class="c-actions">
+        <button class="btn-edit" onclick="openEdit(${m.user_id})">수정</button>
+        <button class="btn-del" onclick="openDelete(${m.user_id},'${m.user_name.replace(/'/g,"\\'")}')">삭제</button>
+      </div>
+    </div>`).join('');
+}
+
+// 수정
+function openEdit(id) {
+  const q = document.getElementById('search-input').value;
+  fetch('/admin/api/members?search='+encodeURIComponent(q))
+    .then(r=>r.json()).then(data=>{
+      const m = data.data.find(m=>m.user_id===id);
+      if(!m) return;
+      editId=id;
+      document.getElementById('e-name').value=m.user_name;
+      document.getElementById('e-email').value=m.email;
+      document.getElementById('e-phone').value=m.phone||'';
+      document.getElementById('e-zip').value=m.zip_code||'';
+      document.getElementById('e-addr-base').value=m.address_base||'';
+      document.getElementById('e-addr-detail').value=m.address_detail||'';
+      document.getElementById('e-org').value=m.org_code||'';
+      document.getElementById('edit-modal').classList.add('show');
+    });
+}
+
+async function saveMember() {
+  const user_name      = document.getElementById('e-name').value.trim();
+  const email          = document.getElementById('e-email').value.trim();
+  const phone          = document.getElementById('e-phone').value.trim();
+  const zip_code       = document.getElementById('e-zip').value.trim();
+  const address_base   = document.getElementById('e-addr-base').value.trim();
+  const address_detail = document.getElementById('e-addr-detail').value.trim();
+  const org_code       = document.getElementById('e-org').value.trim();
+  if(!user_name) return alert('이름을 입력해주세요');
+  if(!email) return alert('이메일을 입력해주세요');
+  try {
+    const res = await fetch(`/admin/api/members/${editId}`,{
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({user_name,email,phone,zip_code,address_base,address_detail,org_code})
+    });
+    const data = await res.json();
+    if(!data.success) throw new Error(data.error);
+    closeModal('edit-modal');
+    showToast('✓ 수정 완료!');
+    fetchMembers(document.getElementById('search-input').value);
+  } catch(err){ showToast('수정 실패: '+err.message,'error'); }
+}
+
+// 삭제
+function openDelete(id, name) {
+  deleteId=id;
+  document.getElementById('confirm-desc').textContent=`"${name}" 회원을 삭제하면 복구할 수 없습니다.`;
+  document.getElementById('confirm-modal').classList.add('show');
+}
+
+async function confirmDelete() {
+  try {
+    const res = await fetch(`/admin/api/members/${deleteId}`,{method:'DELETE'});
+    const data = await res.json();
+    if(!data.success) throw new Error(data.error);
+    closeModal('confirm-modal');
+    showToast('✓ 삭제 완료!');
+    fetchMembers(document.getElementById('search-input').value);
+  } catch(err){ showToast('삭제 실패: '+err.message,'error'); }
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+function showToast(msg, type='success') {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=`toast ${type} show`;
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+['edit-modal','confirm-modal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal(id);});
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')['edit-modal','confirm-modal'].forEach(closeModal);});
+</script>
+</body>
+</html>

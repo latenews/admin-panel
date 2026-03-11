@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>상품 관리</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#f5f2eb; --surface:#fff; --surface2:#f0ece3; --border:#d9d3c7;
+      --text:#1a1a1a; --text-dim:#666; --text-muted:#999;
+      --accent:#2d6a4f; --accent-light:rgba(45,106,79,0.08); --accent-border:rgba(45,106,79,0.25);
+      --red:#c0392b; --red-light:rgba(192,57,43,0.08);
+      --shadow:0 2px 12px rgba(0,0,0,0.08); --shadow-lg:0 8px 32px rgba(0,0,0,0.14);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:var(--bg); color:var(--text); font-family:'IBM Plex Sans KR',sans-serif; min-height:100vh; padding:28px 24px; }
+    .nav { max-width:900px; margin:0 auto 20px; display:flex; align-items:center; gap:10px; }
+    .nav-back { padding:8px 14px; background:var(--surface); border:1px solid var(--border); border-radius:8px; font-size:13px; color:var(--text-dim); text-decoration:none; transition:all 0.2s; }
+    .nav-back:hover { border-color:var(--accent); color:var(--accent); }
+    .nav-title { font-family:'IBM Plex Mono',monospace; font-size:15px; font-weight:600; color:var(--accent); }
+    .tabs { max-width:900px; margin:0 auto 28px; display:flex; gap:4px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:4px; width:fit-content; }
+    .tab { padding:10px 28px; border-radius:9px; border:none; font-family:'IBM Plex Sans KR',sans-serif; font-size:14px; font-weight:500; cursor:pointer; transition:all 0.2s; color:var(--text-dim); background:none; }
+    .tab:hover { color:var(--accent); background:var(--accent-light); }
+    .tab.active { background:var(--accent); color:white; box-shadow:0 2px 8px rgba(45,106,79,0.3); }
+    .main { max-width:900px; margin:0 auto; }
+    .section { display:none; }
+    .section.show { display:block; }
+
+    /* 등록 폼 */
+    .form-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px; box-shadow:var(--shadow); }
+    .form-card h2 { font-family:'IBM Plex Mono',monospace; font-size:16px; font-weight:600; color:var(--accent); margin-bottom:24px; padding-bottom:14px; border-bottom:1px solid var(--border); }
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .form-grid .full { grid-column:1/-1; }
+    .form-group { display:flex; flex-direction:column; gap:6px; }
+    label { font-size:11px; font-family:'IBM Plex Mono',monospace; font-weight:500; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.8px; }
+    label .req { color:var(--accent); margin-left:2px; }
+    input, select { background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text); font-family:'IBM Plex Sans KR',sans-serif; font-size:14px; padding:11px 14px; outline:none; transition:border-color 0.2s,box-shadow 0.2s; width:100%; }
+    input:focus, select:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(45,106,79,0.12); }
+    input::placeholder { color:var(--text-muted); }
+    .price-wrap { position:relative; }
+    .price-wrap::before { content:'R'; position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--accent); font-family:'IBM Plex Mono',monospace; font-weight:600; }
+    .price-wrap input { padding-left:28px; }
+    .form-actions { display:flex; gap:10px; margin-top:24px; padding-top:20px; border-top:1px solid var(--border); justify-content:flex-end; }
+    .btn-submit { padding:11px 32px; background:var(--accent); color:white; border:none; border-radius:8px; font-family:'IBM Plex Sans KR',sans-serif; font-size:14px; font-weight:600; cursor:pointer; transition:all 0.2s; }
+    .btn-submit:hover { background:#1f4f39; transform:translateY(-1px); box-shadow:0 4px 14px rgba(45,106,79,0.3); }
+    .btn-reset { padding:11px 20px; background:var(--surface2); color:var(--text-dim); border:1px solid var(--border); border-radius:8px; font-family:'IBM Plex Sans KR',sans-serif; font-size:14px; cursor:pointer; }
+
+    /* 조회 */
+    .search-bar { display:flex; gap:10px; margin-bottom:20px; }
+    .search-input-wrap { position:relative; flex:1; }
+    .search-input-wrap::before { content:'🔍'; position:absolute; left:14px; top:50%; transform:translateY(-50%); font-size:14px; }
+    .search-input-wrap input { padding-left:42px; background:var(--surface); }
+    .btn-search { padding:11px 24px; background:var(--accent); color:white; border:none; border-radius:8px; font-family:'IBM Plex Sans KR',sans-serif; font-size:14px; font-weight:500; cursor:pointer; white-space:nowrap; transition:all 0.2s; }
+    .btn-search:hover { background:#1f4f39; }
+    .btn-all { padding:11px 20px; background:#888; color:white; border:none; border-radius:8px; font-family:'IBM Plex Sans KR',sans-serif; font-size:14px; cursor:pointer; white-space:nowrap; transition:all 0.2s; }
+    .btn-all:hover { background:#666; }
+    .result-info { font-size:13px; color:var(--text-muted); margin-bottom:12px; font-family:'IBM Plex Mono',monospace; }
+
+    /* 테이블 */
+    .table-wrap { background:var(--surface); border-radius:12px; box-shadow:var(--shadow); overflow:hidden; }
+    .t-head { display:grid; grid-template-columns:60px 1fr 120px 80px 90px 120px 110px; padding:12px 16px; background:var(--surface2); border-bottom:1px solid var(--border); font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:500; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.8px; }
+    .t-row { display:grid; grid-template-columns:60px 1fr 120px 80px 90px 120px 110px; padding:14px 16px; border-bottom:1px solid var(--border); align-items:center; transition:background 0.15s; animation:fadeIn 0.25s ease; }
+    .t-row:last-child { border-bottom:none; }
+    .t-row:hover { background:var(--accent-light); }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(-3px)} to{opacity:1;transform:translateY(0)} }
+    .c-id { font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--text-muted); }
+    .c-name { font-weight:600; font-size:14px; }
+    .c-sub { font-size:13px; color:var(--text-dim); }
+    .c-mono { font-size:13px; color:var(--text-dim); font-family:'IBM Plex Mono',monospace; }
+    .c-price { font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:600; color:var(--accent); }
+    .c-actions { display:flex; gap:6px; justify-content:flex-end; }
+    .btn-edit { padding:5px 12px; background:var(--accent-light); color:var(--accent); border:1px solid var(--accent-border); border-radius:6px; font-size:12px; font-weight:500; cursor:pointer; transition:all 0.15s; font-family:'IBM Plex Sans KR',sans-serif; }
+    .btn-edit:hover { background:var(--accent); color:white; }
+    .btn-del { padding:5px 12px; background:var(--red-light); color:var(--red); border:1px solid rgba(192,57,43,0.2); border-radius:6px; font-size:12px; font-weight:500; cursor:pointer; transition:all 0.15s; font-family:'IBM Plex Sans KR',sans-serif; }
+    .btn-del:hover { background:var(--red); color:white; }
+    .empty-state { padding:60px 20px; text-align:center; color:var(--text-muted); }
+    .loading { padding:40px; text-align:center; color:var(--text-muted); font-size:14px; }
+
+    /* 수정 모달 */
+    .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:100; align-items:center; justify-content:center; padding:24px; backdrop-filter:blur(4px); }
+    .modal-overlay.show { display:flex; }
+    .modal { background:var(--surface); border-radius:16px; padding:28px; width:100%; max-width:500px; box-shadow:var(--shadow-lg); animation:slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+    @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+    .modal-title { font-family:'IBM Plex Mono',monospace; font-size:16px; font-weight:600; color:var(--accent); margin-bottom:20px; padding-bottom:14px; border-bottom:1px solid var(--border); }
+    .modal-actions { display:flex; gap:10px; margin-top:20px; padding-top:16px; border-top:1px solid var(--border); }
+    .btn-cancel { padding:11px 20px; background:var(--surface2); color:var(--text-dim); border:1px solid var(--border); border-radius:8px; font-family:'IBM Plex Sans KR',sans-serif; font-size:14px; cursor:pointer; }
+
+    /* 삭제 확인 */
+    .confirm-modal { background:var(--surface); border-radius:16px; padding:28px; width:100%; max-width:360px; box-shadow:var(--shadow-lg); text-align:center; animation:slideUp 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+    .confirm-icon { font-size:36px; margin-bottom:12px; }
+    .confirm-title { font-size:16px; font-weight:600; margin-bottom:8px; }
+    .confirm-desc { font-size:13px; color:var(--text-dim); margin-bottom:20px; line-height:1.5; }
+    .confirm-actions { display:flex; gap:10px; }
+    .btn-confirm-del { flex:1; padding:11px; background:var(--red); color:white; border:none; border-radius:8px; font-size:14px; font-weight:500; cursor:pointer; font-family:'IBM Plex Sans KR',sans-serif; }
+
+    /* 토스트 */
+    .toast { position:fixed; top:24px; right:24px; padding:12px 20px; border-radius:8px; font-size:14px; font-weight:500; z-index:200; transform:translateX(120%); transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+    .toast.show { transform:translateX(0); }
+    .toast.success { background:var(--accent); color:white; }
+    .toast.error { background:var(--red); color:white; }
+  </style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+
+<!-- 수정 모달 -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-title">✏️ 상품 정보 수정</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>상품명 <span class="req">*</span></label>
+        <input type="text" id="e-name" placeholder="예: Mealie Meal" />
+      </div>
+      <div class="form-group">
+        <label>브랜드</label>
+        <input type="text" id="e-brand" placeholder="예: White Star" />
+      </div>
+      <div class="form-group">
+        <label>용량/단위</label>
+        <input type="text" id="e-volume" placeholder="예: 10kg, 2L, EA" />
+      </div>
+      <div class="form-group">
+        <label>가격 (R) <span class="req">*</span></label>
+        <div class="price-wrap"><input type="number" id="e-price" placeholder="0" min="0" /></div>
+      </div>
+      <div class="form-group">
+        <label>제조사</label>
+        <select id="e-maker"><option value="">-- 선택 안함 --</option></select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('edit-modal')">취소</button>
+      <button class="btn-submit" style="flex:1" onclick="saveItem()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 삭제 확인 -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="confirm-modal">
+    <div class="confirm-icon">🗑️</div>
+    <div class="confirm-title">정말 삭제할까요?</div>
+    <div class="confirm-desc" id="confirm-desc"></div>
+    <div class="confirm-actions">
+      <button class="btn-cancel" onclick="closeModal('confirm-modal')">취소</button>
+      <button class="btn-confirm-del" onclick="confirmDelete()">삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- 네비 -->
+<div class="nav">
+  <a class="nav-back" href="/admin/index.html">← 메인</a>
+  <span class="nav-title">📦 상품 관리</span>
+</div>
+
+<!-- 탭 -->
+<div class="tabs">
+  <button class="tab" id="tab-add" onclick="switchTab('add')">📦 등록</button>
+  <button class="tab" id="tab-search" onclick="switchTab('search')">🔍 조회</button>
+</div>
+
+<div class="main">
+
+  <!-- 등록 섹션 -->
+  <div class="section" id="section-add">
+    <div class="form-card">
+      <h2>새 상품 등록</h2>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>상품명 <span class="req">*</span></label>
+          <input type="text" id="r-name" placeholder="예: Mealie Meal" />
+        </div>
+        <div class="form-group">
+          <label>브랜드</label>
+          <input type="text" id="r-brand" placeholder="예: White Star" />
+        </div>
+        <div class="form-group">
+          <label>용량/단위</label>
+          <input type="text" id="r-volume" placeholder="예: 10kg, 2L, EA" />
+        </div>
+        <div class="form-group">
+          <label>가격 (R) <span class="req">*</span></label>
+          <div class="price-wrap"><input type="number" id="r-price" placeholder="0" min="0" /></div>
+        </div>
+        <div class="form-group">
+          <label>제조사</label>
+          <select id="r-maker"><option value="">-- 선택 안함 --</option></select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-reset" onclick="resetForm()">초기화</button>
+        <button class="btn-submit" onclick="registerItem()">등록하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 조회 섹션 -->
+  <div class="section" id="section-search">
+    <div class="search-bar">
+      <div class="search-input-wrap">
+        <input type="text" id="search-input" placeholder="상품명으로 검색..." onkeydown="if(event.key==='Enter')searchItems()" />
+      </div>
+      <button class="btn-search" onclick="searchItems()">검색</button>
+      <button class="btn-all" onclick="loadAll()">전체 보기</button>
+    </div>
+    <div class="result-info" id="result-info"></div>
+    <div class="table-wrap">
+      <div class="t-head">
+        <div>ID</div><div>상품명</div><div>브랜드</div><div>용량</div><div>가격</div><div>제조사</div><div style="text-align:right">관리</div>
+      </div>
+      <div id="i-table"><div class="loading">검색어를 입력하거나 전체 보기를 눌러주세요</div></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let allItems=[], editId=null, deleteId=null;
+
+const params = new URLSearchParams(location.search);
+switchTab(params.get('action')==='search' ? 'search' : 'add');
+
+function switchTab(tab) {
+  document.getElementById('section-add').classList.toggle('show', tab==='add');
+  document.getElementById('section-search').classList.toggle('show', tab==='search');
+  document.getElementById('tab-add').classList.toggle('active', tab==='add');
+  document.getElementById('tab-search').classList.toggle('active', tab==='search');
+  if (tab==='add') loadMakerOptions('r-maker');
+  if (tab==='search') loadAll();
+}
+
+async function loadMakerOptions(selectId) {
+  try {
+    const res = await fetch('/admin/api/makers/list');
+    const data = await res.json();
+    const sel = document.getElementById(selectId);
+    sel.innerHTML = '<option value="">-- 선택 안함 --</option>';
+    data.data.forEach(m => {
+      const o = document.createElement('option');
+      o.value=m.maker_id; o.textContent=m.maker_name; sel.appendChild(o);
+    });
+  } catch(e){}
+}
+
+// 상품 등록
+async function registerItem() {
+  const item_name = document.getElementById('r-name').value.trim();
+  const brand     = document.getElementById('r-brand').value.trim();
+  const volume    = document.getElementById('r-volume').value.trim();
+  const price     = document.getElementById('r-price').value;
+  const maker_id  = document.getElementById('r-maker').value;
+  if (!item_name) return alert('상품명을 입력해주세요');
+  if (!price)     return alert('가격을 입력해주세요');
+  try {
+    const res = await fetch('/admin/api/items', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({item_name, brand, volume, price:Number(price), maker_id:maker_id||null})
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+    showToast('✓ 상품 등록 완료!');
+    resetForm();
+  } catch(err){ showToast('등록 실패: '+err.message,'error'); }
+}
+
+function resetForm() {
+  ['r-name','r-brand','r-volume','r-price'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('r-maker').value='';
+}
+
+async function loadAll() {
+  document.getElementById('search-input').value='';
+  await fetchItems('');
+}
+
+async function searchItems() {
+  const q = document.getElementById('search-input').value.trim();
+  await fetchItems(q);
+}
+
+async function fetchItems(search) {
+  document.getElementById('i-table').innerHTML='<div class="loading">검색 중...</div>';
+  try {
+    const res = await fetch('/admin/api/items?search='+encodeURIComponent(search));
+    const data = await res.json();
+    allItems = data.data || [];
+    document.getElementById('result-info').textContent =
+      search ? `"${search}" 검색 결과: ${allItems.length}개` : `전체 상품: ${allItems.length}개`;
+    renderItems(allItems);
+  } catch(err){ showToast('조회 실패: '+err.message,'error'); }
+}
+
+function renderItems(items) {
+  const body = document.getElementById('i-table');
+  if (!items.length) {
+    body.innerHTML='<div class="empty-state"><div style="font-size:36px;margin-bottom:12px">📦</div><p>상품이 없습니다</p></div>';
+    return;
+  }
+  body.innerHTML = items.map(i=>`
+    <div class="t-row">
+      <div class="c-id">#${i.item_id}</div>
+      <div class="c-name">${i.item_name}</div>
+      <div class="c-sub">${i.brand||'-'}</div>
+      <div class="c-mono">${i.volume||'-'}</div>
+      <div class="c-price">R${Number(i.price).toLocaleString()}</div>
+      <div class="c-sub">${i.maker_name||'-'}</div>
+      <div class="c-actions">
+        <button class="btn-edit" onclick="openEdit(${i.item_id})">수정</button>
+        <button class="btn-del" onclick="openDelete(${i.item_id},'${i.item_name.replace(/'/g,"\\'")}')">삭제</button>
+      </div>
+    </div>`).join('');
+}
+
+// 수정
+function openEdit(id) {
+  const item = allItems.find(i=>i.item_id===id); if(!item) return;
+  editId=id;
+  document.getElementById('e-name').value=item.item_name;
+  document.getElementById('e-brand').value=item.brand||'';
+  document.getElementById('e-volume').value=item.volume||'';
+  document.getElementById('e-price').value=item.price;
+  loadMakerOptions('e-maker').then(()=>document.getElementById('e-maker').value=item.maker_id||'');
+  document.getElementById('edit-modal').classList.add('show');
+}
+
+async function saveItem() {
+  const item_name = document.getElementById('e-name').value.trim();
+  const brand     = document.getElementById('e-brand').value.trim();
+  const volume    = document.getElementById('e-volume').value.trim();
+  const price     = document.getElementById('e-price').value;
+  const maker_id  = document.getElementById('e-maker').value;
+  if (!item_name) return alert('상품명을 입력해주세요');
+  if (!price)     return alert('가격을 입력해주세요');
+  try {
+    const res = await fetch(`/admin/api/items/${editId}`,{
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({item_name, brand, volume, price:Number(price), maker_id:maker_id||null})
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+    closeModal('edit-modal');
+    showToast('✓ 수정 완료!');
+    fetchItems(document.getElementById('search-input').value);
+  } catch(err){ showToast('수정 실패: '+err.message,'error'); }
+}
+
+// 삭제
+function openDelete(id, name) {
+  deleteId=id;
+  document.getElementById('confirm-desc').textContent=`"${name}" 상품을 삭제하면 복구할 수 없습니다.`;
+  document.getElementById('confirm-modal').classList.add('show');
+}
+
+async function confirmDelete() {
+  try {
+    const res = await fetch(`/admin/api/items/${deleteId}`,{method:'DELETE'});
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error);
+    closeModal('confirm-modal');
+    showToast('✓ 삭제 완료!');
+    fetchItems(document.getElementById('search-input').value);
+  } catch(err){ showToast('삭제 실패: '+err.message,'error'); }
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+function showToast(msg, type='success') {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=`toast ${type} show`;
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+['edit-modal','confirm-modal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal(id);});
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')['edit-modal','confirm-modal'].forEach(closeModal);});
+</script>
+</body>
+</html>
